@@ -23,14 +23,16 @@ jobs:
       matrix:
         os: [windows-2022, ubuntu-24.04]
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: rustfmt, clippy
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.x'
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           key: yyproject-${{ matrix.os }}
       - run: cargo fmt --all -- --check
@@ -55,7 +57,7 @@ jobs:
           EXE=target/release/yyproject
           if [ "$RUNNER_OS" = Windows ]; then EXE="$EXE.exe"; fi
           python tools/test_management.py "$EXE"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: yyproject-management-${{ runner.os }}
@@ -66,7 +68,7 @@ jobs:
           EXE=target/release/yyproject
           if [ "$RUNNER_OS" = Windows ]; then EXE="$EXE.exe"; fi
           python tools/test_http.py "$EXE"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - name: Password Web UI and real browser interactions
@@ -82,12 +84,12 @@ jobs:
             export NODE_PATH="$PWD/target/web-browser/node_modules"
           fi
           python tools/test_web.py "$EXE" --browser
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: yyproject-web-${{ runner.os }}
           path: target/web-validation/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: yyproject-operations-${{ runner.os }}
@@ -102,14 +104,14 @@ jobs:
           if (-not $taskProcess.WaitForExit(60000)) { $taskProcess.Kill(); $taskProcess.WaitForExit(); throw 'yyproject UI smoke timed out' }
           if ($taskProcess.ExitCode -ne 0) { Get-Content "$taskDir/error.txt" -ErrorAction SilentlyContinue; throw 'yyproject UI smoke failed' }
           Get-Content "$taskDir/ui-smoke.txt"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure() && runner.os == 'Windows'
         with:
           name: yyproject-ui-diagnostics
           path: target/ui-smoke/
       - name: Package binaries, help and notices
         run: python tools/package.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: yyproject-${{ runner.os }}-x64
           path: target/dist/*
@@ -134,12 +136,14 @@ jobs:
     env:
       YYPROJECT_DATABASE_URL: postgresql://yyproject:yyproject-test-only@127.0.0.1:5432/yyproject_test?sslmode=disable
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.x'
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: cargo build --workspace --locked
       - name: Real PostgreSQL and bidirectional SQLite migration
         run: python tools/test_postgres.py target/debug/yyproject

@@ -1,7 +1,12 @@
 //! Personal access tokens are printed once; only SHA-256 digests are persisted.
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::{collections::BTreeSet, fs, io::Write, path::Path};
+use std::{
+    collections::BTreeSet,
+    fs,
+    io::{Read, Write},
+    path::Path,
+};
 use subtle::ConstantTimeEq;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -50,10 +55,17 @@ pub fn random_id() -> Result<String> {
 }
 impl Config {
     pub fn load(path: &Path) -> Result<Self> {
-        if fs::metadata(path)?.len() > 1024 * 1024 {
+        const MAX_BYTES: u64 = 1024 * 1024;
+        let file = fs::File::open(path)?;
+        if !file.metadata()?.is_file() {
+            return Err("Authentication config must be a regular file".into());
+        }
+        let mut bytes = Vec::new();
+        file.take(MAX_BYTES + 1).read_to_end(&mut bytes)?;
+        if bytes.len() as u64 > MAX_BYTES {
             return Err("Authentication config exceeds 1 MiB".into());
         }
-        let config: Self = toml::from_str(&fs::read_to_string(path)?)?;
+        let config: Self = toml::from_str(std::str::from_utf8(&bytes)?)?;
         config.validate()?;
         Ok(config)
     }
